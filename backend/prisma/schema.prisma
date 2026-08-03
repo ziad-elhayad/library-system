@@ -1,0 +1,96 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Admin {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique @db.VarChar(255)
+  password  String   @db.VarChar(255)
+  fullName  String   @db.VarChar(150)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("admins")
+}
+
+model Author {
+  id          Int      @id @default(autoincrement())
+  fullName    String   @db.VarChar(150)
+  nationality String?  @db.VarChar(100)
+  biography   String?  @db.Text
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  books       Book[]
+
+  @@index([fullName])
+  @@map("authors")
+}
+
+model Book {
+  id              Int         @id @default(autoincrement())
+  title           String      @db.VarChar(255)
+  isbn            String      @unique @db.VarChar(20)
+  category        String      @db.VarChar(100)
+  publishYear     Int?
+  quantity        Int         @default(1)
+  availableCopies Int         @default(1)
+  description     String?     @db.Text
+  coverImage      String?     @db.VarChar(500)
+  authorId        Int
+  author          Author      @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  borrowings      Borrowing[]
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  @@index([title])
+  @@index([category])
+  @@index([authorId])
+  @@map("books")
+}
+
+model Member {
+  id               Int         @id @default(autoincrement())
+  fullName         String      @db.VarChar(150)
+  email            String      @unique @db.VarChar(255)
+  phone            String?     @db.VarChar(30)
+  address          String?     @db.Text
+  registrationDate DateTime    @default(now())
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+  borrowings       Borrowing[]
+
+  @@index([fullName])
+  @@map("members")
+}
+
+enum BorrowStatus {
+  BORROWED
+  RETURNED
+  OVERDUE
+}
+
+model Borrowing {
+  id         Int          @id @default(autoincrement())
+  memberId   Int
+  bookId     Int
+  borrowDate DateTime     @default(now())
+  dueDate    DateTime
+  returnDate DateTime?
+  fineAmount Decimal      @default(0) @db.Decimal(10, 2)
+  status     BorrowStatus @default(BORROWED)
+  member     Member       @relation(fields: [memberId], references: [id], onDelete: Restrict)
+  book       Book         @relation(fields: [bookId], references: [id], onDelete: Restrict)
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  @@index([memberId])
+  @@index([bookId])
+  @@index([status])
+  @@index([dueDate])
+  @@map("borrowings")
+}
